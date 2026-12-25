@@ -1,19 +1,9 @@
 # <img src="src/frontend/public/favicon-v1.png" alt="Plated Icon" width="27" height="27"> Plated
 
-A full-stack application aimed to help you save food, tighten your budget, and plan interesting, tasteful meals from around the world! 
+Plan a week of meals, estimate grocery costs and check how each recipe fits your budget.
 
-![Build Status](https://github.com/bmar1/Pantry-Assist/workflows/Deploy%20to%20EC2/badge.svg)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-green)
-![React](https://img.shields.io/badge/React-18-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-
----
-
-## Live Demo
-
-**Try it now:** [Plated](https://plated-app.online/landing)
-
----
+[![Backend CI](https://github.com/bmar1/Plated/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/bmar1/Plated/actions/workflows/backend-ci.yml)
+[**Live demo ↗**](https://plated-app.online/landing) · [Architecture](#architecture) · [Run locally](#run-locally)
 
 ## Demo Photos
 <table>
@@ -33,141 +23,55 @@ A full-stack application aimed to help you save food, tighten your budget, and p
 
 ---
 
-##  Objective
+## How it works
 
-This project, plated aims to serve those who are on a budget or want help tracking what they eat — from calories to trying new foods — all in a way that's easy to manage through the app, so you can spend more time doing what's important to you!
-
----
-
-## ⚙️ Features
-
-###  Grocery Tracking / Planning
-This application, based on your requirements and use cases, adapts to help you find interesting meals while providing grocery prices in your local area via Walmart's data.
-
-###  Meal Planning
-Need help tracking how many calories you eat or what exactly you're eating? Say no more! Plated easily tracks your weekly meals in a clean, organized format, to make sure you never overeat.
-
-###  Security
-Plated uses secure, role-based access control throughout the app, enforcing security through JWT tokens.
-
-### Analytics
-Know how much you save compared to the average Canadian, at any time
-
-### Ease of use
-We offer an easy UI to navigate through to help you day-by-day to cook, and plan your meals!
+1. Set your weekly budget, daily calorie goal and meals per day.
+2. Pick recipes for the week and check the ingredients and cooking steps.
+3. Review the grocery list and estimated prices before going shopping.
 
 <p align="center">
-  <img src="./src/frontend/public/home.png" alt="Dashboard" width="600">
+  <img src="./src/frontend/public/home.png" alt="Plated dashboard" width="600">
 </p>
-
----
-
----
 
 ## Architecture
 
-Plated uses a containerized service architecture deployed on AWS, ensuring scalability and reliability.
+The [React 19 client](src/frontend/) calls a [Spring Boot API](src/main/java/spring/demo/) backed by PostgreSQL. The backend handles authentication, meal plans and grocery pricing.
+
+The diagram shows the AWS deployment design. NGINX routes requests to the frontend and API containers on EC2. PostgreSQL runs separately on RDS.
 
 <p align="center">
-  <img src="./src/frontend/public/diagram.jpg" alt="Architecture Diagram" width="700">
+  <img src="./src/frontend/public/diagram.jpg" alt="AWS deployment with NGINX, EC2 and RDS" width="700">
 </p>
 
-### How it works
+The [Render blueprint](render.yaml) describes another deployment with a static frontend and a Docker backend. [Backend CI](.github/workflows/backend-ci.yml) runs the tests and builds the backend image on pull requests and pushes to main. The legacy EC2 deployment workflow is disabled.
 
-- **NGINX** acts as a reverse proxy, routing incoming HTTPS requests from `plated-app.online` to the appropriate containers, based on route calls
-- **Frontend Container (React)** serves the user interface on port 80
-- **Backend Container (Spring Boot)** handles API requests on port 8080, processing business logic and authentication
-- **PostgreSQL Database** runs on AWS RDS, providing reliable data persistence separate from the application containers
-- **Docker** containerizes both frontend and backend in 1 network, making deployment consistent across environments
-- **EC2** hosts the entire application stack, with all containers running within a single instance for cost-effective production deployment
+## Run locally
 
-This architecture allows for easy local development with Docker Compose while maintaining production-grade deployment on AWS infrastructure, with this in mind, it handles scale well, and can be adjusted.
+### Backend checks
 
----
+Use Java 21 and Maven. The [test suite](src/test/java/spring/demo/controller/E2ETest.java) uses an in-memory H2 database.
 
-###  Quick Start with Docker (Recommended)
-
-The fastest way to get Plated running locally:
-
-```bash
-# Clone the repository
+```sh
 git clone https://github.com/bmar1/Plated.git
 cd Plated
+mvn -B clean verify
+docker build -t plated-api .
+```
 
-# Create your environment file
+### Development servers
+
+Configure PostgreSQL and the environment variables listed in the [backend example](src/main/resources/application.properties.example). Use local development credentials and set `FRONTEND_URL` to your Vite origin. Start the API from the repository root with `mvn spring-boot:run`.
+
+Start the frontend in a second terminal from the repository root with Node.js and npm installed.
+
+```sh
+cd src/frontend
 cp .env.example .env
-# Edit .env with your API keys and configuration
-
-# Build and start all services
-docker-compose up --build
-
-# Access the application
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8080
-```
-
-#### Docker Commands
-
-```bash
-# Start services 
-docker-compose up -d
-
-# Stop services and remove volumes (fresh start)
-docker-compose down -v
-
-# Rebuild after code changes
-docker-compose up --build
-```
-
----
-
-### 💻 To run it locally (note that this will only run the frontend):
-```bash
-git clone https://github.com/bmar1/Plated.git
-npm install
+npm ci
 npm start
 ```
 
----
-
-## 📦 Project Structure
-
-```
-Plated/
-├── src/
-│   ├── backend/          # Spring Boot application
-│   │   ├── controllers/  # REST API endpoints
-│   │   ├── models/       # Database entities
-│   │   ├── services/     # Business logic
-│   │   └── config/       # Security & app configuration
-│   └── frontend/         # React application
-│       ├── public/       # Static assets
-│       └── src/          # React components
-├── docker-compose.yml    # Docker services configuration
-├── Dockerfile           # Container image definition
-├── .env.example         # Environment template
-└── README.md           # This file
-```
-
----
-
-##  Tech Stack
-
-### Backend
-- **Spring Boot 3.5** - Robust Java framework for RESTful APIs
-- **PostgreSQL** - Reliable relational database
-- **AWS RDS** - Managed database hosting (production)
-- **JWT Authentication** - Secure user sessions
-
-### Frontend
-- **React 18** - Modern UI framework
-- **Responsive Design** - Mobile-first approach
-
-### Infrastructure
-- **Docker & Docker Compose** - Containerized development and deployment
-- **AWS EC2** - Application hosting
-- **GitHub Actions** - Continuous deployment
-- **Vercel** - Frontend preview environment
+The [frontend example](src/frontend/.env.example) points to `http://localhost:8080/api`. Vite reads this value at build time.
 
 ---
 
